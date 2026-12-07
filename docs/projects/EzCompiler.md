@@ -393,6 +393,8 @@ See the **[Debugging Information Guide](../debug_information.md)** for full deta
 
 The local MCP adapter in `tools/ezc_mcp.py` invokes the configured driver with an ordered argument vector. Keep option parsing and mutual-exclusion rules in `CommandLineParser`. The adapter captures each stream separately and maps a nonzero driver exit to an MCP tool error. Both benchmark entry points call `benchmark()` in `tools/ezc_bench.py`. [MCP guide](../ezc_mcp.md)
 
+To run the protocol regression tests, set `EZC_BINARY` to an absolute path to the built executable. Run `python tests/EzCompilerMcpTests/test_stdio.py -v` in the environment with the MCP SDK installed.
+
 ### Driver options (`CommandLineOptions.cpp`)
 
 

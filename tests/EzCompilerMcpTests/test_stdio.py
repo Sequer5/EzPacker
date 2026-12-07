@@ -1,5 +1,6 @@
 """Run with the MCP SDK installed and EZC_BINARY set to the built driver."""
 
+import asyncio
 import json
 import os
 import subprocess
@@ -11,7 +12,6 @@ from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools"
 
@@ -38,18 +38,23 @@ class CompilerProtocolTests(unittest.IsolatedAsyncioTestCase):
                 self.binary,
             ],
         )
-        async with stdio_client(params) as (reader, writer):
-            async with ClientSession(reader, writer) as client:
-                await client.initialize()
-                yield client
+        async with (
+            stdio_client(params) as (reader, writer),
+            ClientSession(reader, writer) as client,
+        ):
+            await client.initialize()
+            yield client
 
     async def test_compile_and_inspect(self):
         async with self.session() as client:
             names = {tool.name for tool in (await client.list_tools()).tools}
             self.assertEqual(names, {"ezc", "ezc_benchmark"})
             for flag in ["--help", "--version"]:
-                direct = subprocess.check_output(
-                    [self.binary, flag], cwd=self.root, text=True
+                direct = await asyncio.to_thread(
+                    subprocess.check_output,
+                    [self.binary, flag],
+                    cwd=self.root,
+                    text=True,
                 )
                 result = await client.call_tool("ezc", {"args": [flag]})
                 self.assertEqual(

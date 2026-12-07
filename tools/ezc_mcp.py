@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["mcp>=1.12,<2"]
+# dependencies = ["mcp>=1.26,<2"]
 # ///
 """Serve a local EzCompiler installation over MCP stdio."""
 
@@ -8,10 +8,9 @@ import argparse
 import json
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
-
 from ezc_bench import Optimization, benchmark
 from ezc_driver import invoke, resolve_compiler
+from mcp.server.fastmcp import FastMCP
 
 
 def create_server(executable: str, workspace: Path, timeout: float) -> FastMCP:

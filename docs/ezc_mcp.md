@@ -21,7 +21,7 @@ Add the following entry to a client that accepts `mcpServers`, replacing the thr
 }
 ```
 
-With a managed virtual environment, install `mcp>=1.12,<2` and use its Python executable as the command, starting the argument list at the script path. Set `--timeout` to change the default 300-second limit per compiler invocation.
+With a managed virtual environment, install `mcp>=1.26,<2` and use its Python executable as the command, starting the argument list at the script path. Set `--timeout` to change the default 300-second limit per compiler invocation.
 
 ## Compile and inspect
 

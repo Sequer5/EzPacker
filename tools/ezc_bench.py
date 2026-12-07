@@ -12,7 +12,6 @@ from typing import Literal
 
 from ezc_driver import invoke, resolve_compiler
 
-
 Optimization = Literal["O0", "O1", "O2", "Os"]
 
 
