@@ -1,5 +1,6 @@
 """Local ezc invocation shared by the MCP server and benchmark utility."""
 
+import asyncio
 import shutil
 import subprocess
 import tempfile
@@ -27,15 +28,27 @@ def preview(stream: BinaryIO) -> str:
     return f"{head}\n[omitted {length - limit} bytes]\n{tail}"
 
 
-def invoke(executable: str, args: list[str], cwd: Path, timeout: float,
+async def invoke(executable: str, args: list[str], cwd: Path, timeout: float,
            stdout_path: Path | None = None) -> dict:
     """Run ezc once, preserving argument boundaries and limiting protocol output."""
     if any(arg.partition("=")[0] in {"--ezprot_debug", "--ezprot-profile"} for arg in args):
         raise ValueError("EzProtector transformations are outside the agent interface.")
     with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
         start = time.perf_counter()
-        proc = subprocess.run([executable, *args], cwd=cwd, stdin=subprocess.DEVNULL,
-                              stdout=stdout, stderr=stderr, timeout=timeout, check=False)
+        proc = await asyncio.create_subprocess_exec(
+            executable, *args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr
+        )
+        try:
+            await asyncio.wait_for(proc.wait(), timeout)
+        except asyncio.TimeoutError:
+            raise TimeoutError(f"ezc exceeded the {timeout:g}s compilation timeout") from None
+        finally:
+            if proc.returncode is None:
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    pass
+                await proc.wait()
         elapsed_ms = (time.perf_counter() - start) * 1000
         if stdout_path is not None and proc.returncode == 0:
             stdout.seek(0)

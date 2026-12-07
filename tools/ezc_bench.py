@@ -1,10 +1,10 @@
 """Measure end-to-end ezc object compilation and print a JSON report."""
 
 import argparse
+import asyncio
 import json
 import math
 import statistics
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -16,7 +16,7 @@ from ezc_driver import invoke, resolve_compiler
 Optimization = Literal["O0", "O1", "O2", "Os"]
 
 
-def benchmark(executable: str, workspace: Path, source: str, optimization: Optimization,
+async def benchmark(executable: str, workspace: Path, source: str, optimization: Optimization,
               jobs: int, target: str | None, warmups: int, runs: int, timeout: int) -> dict:
     if optimization not in ("O0", "O1", "O2", "Os"):
         raise ValueError("Choose O0, O1, O2 or Os for optimization.")
@@ -33,7 +33,7 @@ def benchmark(executable: str, workspace: Path, source: str, optimization: Optim
         obj = Path(directory) / "bench.o"
         for index in range(warmups + runs):
             obj.unlink(missing_ok=True)
-            result = invoke(executable, [*args, "-o", str(obj)], workspace, timeout)
+            result = await invoke(executable, [*args, "-o", str(obj)], workspace, timeout)
             if result["exit_code"] or not obj.is_file():
                 raise ValueError(f"Compilation {index + 1} failed to produce an object: "
                                  f"{json.dumps(result, ensure_ascii=False)}")
@@ -59,9 +59,9 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=300, help="Seconds per compilation")
     opts = parser.parse_args()
     try:
-        report = benchmark(resolve_compiler(opts.ezc), Path.cwd(), opts.source, opts.opt,
-                           opts.jobs, opts.target, opts.warmups, opts.runs, opts.timeout)
-    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        report = asyncio.run(benchmark(resolve_compiler(opts.ezc), Path.cwd(), opts.source, opts.opt,
+                           opts.jobs, opts.target, opts.warmups, opts.runs, opts.timeout))
+    except (OSError, ValueError) as exc:
         parser.exit(1, f"Benchmark failed: {exc}\n")
     json.dump(report, sys.stdout, indent=2)
     print()

@@ -18,7 +18,7 @@ def create_server(executable: str, workspace: Path, timeout: float) -> FastMCP:
     server = FastMCP("EzCompiler")
 
     @server.tool()
-    def ezc(args: list[str], stdout_path: str | None = None) -> dict:
+    async def ezc(args: list[str], stdout_path: str | None = None) -> dict:
         """Run ezc with ordered CLI tokens relative to the configured workspace.
 
         Use ["--help"] for this driver's options or ["--version"] for its version.
@@ -27,18 +27,18 @@ def create_server(executable: str, workspace: Path, timeout: float) -> FastMCP:
         stdout_path saves full successful stdout to a new file, useful for MIR
         or assembly. Each stream preview is limited to 64 KiB.
         """
-        result = invoke(executable, args, workspace, timeout,
+        result = await invoke(executable, args, workspace, timeout,
                         Path(stdout_path) if stdout_path is not None else None)
         if result["exit_code"]:
             raise ValueError(json.dumps(result, ensure_ascii=False))
         return result
 
     @server.tool()
-    def ezc_benchmark(source: str, optimization: Optimization = "O2", jobs: int = 1,
+    async def ezc_benchmark(source: str, optimization: Optimization = "O2", jobs: int = 1,
                       target: str | None = None, warmups: int = 1, runs: int = 5) -> dict:
         """Benchmark object compilation for one C or MIR input. Report raw samples,
         median and nearest-rank p95 in milliseconds, throughput and object size."""
-        return benchmark(executable, workspace, source, optimization, jobs, target,
+        return await benchmark(executable, workspace, source, optimization, jobs, target,
                          warmups, runs, timeout)
 
     return server
