@@ -10,6 +10,7 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
+from ezc_bench import Optimization, benchmark
 from ezc_driver import invoke, resolve_compiler
 
 
@@ -31,6 +32,14 @@ def create_server(executable: str, workspace: Path, timeout: float) -> FastMCP:
         if result["exit_code"]:
             raise ValueError(json.dumps(result, ensure_ascii=False))
         return result
+
+    @server.tool()
+    def ezc_benchmark(source: str, optimization: Optimization = "O2", jobs: int = 1,
+                      target: str | None = None, warmups: int = 1, runs: int = 5) -> dict:
+        """Benchmark object compilation for one C or MIR input. Report raw samples,
+        median and nearest-rank p95 in milliseconds, throughput and object size."""
+        return benchmark(executable, workspace, source, optimization, jobs, target,
+                         warmups, runs, timeout)
 
     return server
 
